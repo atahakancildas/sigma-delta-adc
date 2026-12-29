@@ -43,6 +43,8 @@ Three jumpers switch the same board between a first-order and a second-order loo
 
 ΣΔ Scope opens the recorded bits and shows the noise spectrum, the rebuilt input signal, a simulator of the loop with adjustable part values, and the accuracy of the display. It runs on the desktop, and the same code runs in the browser as WebAssembly.
 
+**[Try it in the browser](https://sd-scope.vercel.app)**, with the recordings of our board already loaded.
+
 ## The most useful mistake
 
 The first version read 1.561 V at 1.502 V and was almost right at 1.003 V. The simulation did not show this. The cause was the output stage of the LM358, which stops for about 4 µs whenever its output current changes direction. One 2 kΩ resistor from the output of the first integrator to ground removed the error. The report explains how we found it.
