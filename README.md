@@ -57,3 +57,7 @@ The first version read 1.561 V at 1.502 V and was almost right at 1.003 V. The s
 ## Next
 
 A printed circuit board, and live measurement in ΣΔ Scope.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The IBM Plex fonts in `software/sdscope/assets/` are under the SIL Open Font License, and the report in `report/` is not covered by the MIT license.
