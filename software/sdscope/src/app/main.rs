@@ -57,7 +57,7 @@ fn main() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_title("ΣΔ Scope")
             .with_inner_size([1360.0, 860.0])
-            .with_min_inner_size([1000.0, 640.0])
+            .with_min_inner_size([1220.0, 640.0])
             .with_icon(icon),
         ..Default::default()
     };
@@ -538,11 +538,11 @@ fn egui_extras_logo(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique("logo"), tex));
 }
 
-/// The layout needs 1150 points of width, so a phone or a narrow window shows it smaller.
+/// The layout needs 1220 points of width, so a phone or a narrow window shows it smaller.
 #[cfg(target_arch = "wasm32")]
 fn fit_small_screen(ctx: &egui::Context) {
     let width = ctx.input(|i| i.viewport_rect().width()) * ctx.zoom_factor();
-    let zoom = (width / 1150.0).clamp(0.3, 1.0);
+    let zoom = (width / 1220.0).clamp(0.3, 1.0);
     if (zoom - ctx.zoom_factor()).abs() > 0.005 {
         ctx.set_zoom_factor(zoom);
     }

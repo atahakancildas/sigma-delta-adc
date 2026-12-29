@@ -2,6 +2,8 @@ stage,order,multimeter_V,display_V,note
 before_fix,second (probable),1.003,1.006,
 before_fix,second (probable),1.303,1.344,
 before_fix,second (probable),1.502,1.561,
+before_fix,second (probable),,1.568,input set to 1.5 V; just before connecting the 2 kohm resistor
+int1_pulldown_2k,second (probable),,1.510,input set to 1.5 V; right after connecting the 2 kohm resistor
 int1_pulldown_2k,second (probable),,1.514,input set to 1.5 V; multimeter value not noted
 int1_pulldown_2k,second (probable),1.003,1.007,trimpot not yet readjusted
 int1_pulldown_2k,second (probable),2.504,2.524,trimpot not yet readjusted

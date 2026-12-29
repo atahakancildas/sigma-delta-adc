@@ -185,9 +185,12 @@ fn signed(x: f64, digits: usize) -> String {
 
 fn summary_table(ui: &mut Ui, sums: &[(Order, Summary)]) {
     let p = Palette::of(ui);
-    Grid::new("accuracy-summary").num_columns(6).spacing(vec2(20.0, 7.0)).show(ui, |ui| {
-        for h in ["", "Largest error", "Offset", "Gain error", "Nonlinearity", "Points"] {
-            ui.label(RichText::new(h).size(12.5).color(p.ink2));
+    // A narrow window gets smaller numbers and no count; the table on the left shows the points.
+    let wide = ui.available_width() > 590.0;
+    let (gap, size, columns) = if wide { (20.0, 17.0, 6) } else { (12.0, 14.5, 5) };
+    Grid::new("accuracy-summary").num_columns(columns).spacing(vec2(gap, 7.0)).show(ui, |ui| {
+        for h in &["", "Largest error", "Offset", "Gain error", "Nonlinearity", "Points"][..columns] {
+            ui.label(RichText::new(*h).size(12.5).color(p.ink2));
         }
         ui.end_row();
         for (o, s) in sums {
@@ -195,7 +198,7 @@ fn summary_table(ui: &mut Ui, sums: &[(Order, Summary)]) {
                 swatch(ui, p.order(*o), false);
                 ui.label(order_name(*o));
             });
-            let big = |ui: &mut Ui, t: String| ui.label(RichText::new(t).font(medium(17.0)));
+            let big = |ui: &mut Ui, t: String| ui.label(RichText::new(t).font(medium(size)));
             big(ui, format!("{} mV at {:.2} V", signed(s.worst * 1e3, 0), s.worst_at));
             if s.count >= 3 {
                 big(ui, format!("{} mV", signed(s.offset * 1e3, 1)));
@@ -206,7 +209,9 @@ fn summary_table(ui: &mut Ui, sums: &[(Order, Summary)]) {
                     ui.label("–").on_hover_text("Needs at least three points");
                 }
             }
-            ui.label(s.count.to_string());
+            if wide {
+                ui.label(s.count.to_string());
+            }
             ui.end_row();
         }
     });

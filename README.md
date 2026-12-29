@@ -1,113 +1,94 @@
-<div align="center">
+<p align="center">
+  <img src="images/banner.jpg" alt="The finished converter shows 2.508 for a 2.5 V input. 11.2 effective bits, 37 dB/decade noise shaping, largest error 8 mV from 1 to 4 V." width="100%">
+</p>
 
-# Second-order ΣΔ ADC on perfboard
+<p align="center">
+  <a href="https://sd-scope.vercel.app"><img src="https://img.shields.io/badge/live_demo-SD_Scope-e8833a" alt="Live demo"></a>
+  <a href="report/EE301_SigmaDelta_ADC_Report.pdf"><img src="https://img.shields.io/badge/report-PDF-1f4e79" alt="Report"></a>
+  <a href="ltspice/"><img src="https://img.shields.io/badge/simulation-LTspice-1f4e79" alt="LTspice"></a>
+  <a href="software/sdscope/"><img src="https://img.shields.io/badge/software-Rust-1f4e79" alt="Rust"></a>
+  <a href="https://github.com/atahakancildas/sigma-delta-adc/actions/workflows/sdscope.yml"><img src="https://github.com/atahakancildas/sigma-delta-adc/actions/workflows/sdscope.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f4e79" alt="MIT license"></a>
+</p>
 
-**A voltmeter built from op-amps, a comparator and logic ICs.**<br>No ADC chip. No microcontroller.
+A voltmeter that contains its own analog-to-digital converter, soldered on two perfboards. A second-order sigma-delta modulator turns the input voltage into a stream of single bits at 51.6 kHz. Decade counters count the ones in 5000 clocks, and the count is the input in millivolts.
 
-[![Live demo](https://img.shields.io/badge/live_demo-sd--scope.vercel.app-3b82f6)](https://sd-scope.vercel.app) [![Tests](https://github.com/atahakancildas/sigma-delta-adc/actions/workflows/sdscope.yml/badge.svg)](https://github.com/atahakancildas/sigma-delta-adc/actions/workflows/sdscope.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-64748b)](LICENSE)
-
-<img src="images/finished_board.jpg" width="560" alt="Finished converter, showing 2.508 for a 2.5 V input">
-
-[**Try the demo**](https://sd-scope.vercel.app) · [Report](report/EE301_SigmaDelta_ADC_Report.pdf) · [Schematic](hardware/EE301_SigmaDelta_Full_Schematic.pdf) · [Measurements](measurements)
-
-</div>
-
-A second-order sigma-delta modulator turns a 0–5 V input into a stream of single bits at 51.6 kHz. Decade counters count the ones in 5000 clocks, so the four digits show the input directly in volts: 2.345 V gives 2345 ones.
-
-## How it works
-
-```mermaid
-flowchart LR
-    VIN([Input]) --> I1[Integrator 1<br>LM358]
-    I1 --> I2[Integrator 2<br>LM358]
-    I2 --> C[Comparator<br>LM393]
-    C --> FF[Flip-flop<br>74HC74]
-    CLK([Clock 51.6 kHz<br>LM555]) --> FF
-    FF -- outer feedback --> I1
-    FF -- inner feedback --> I2
-    FF -- bitstream --> CNT[Counters<br>CD4518]
-    CNT --> LAT[Latch and driver<br>CD4511]
-    LAT --> DISP([4-digit display])
-```
-
-1. **Two integrators** add up the difference between the input and the fed-back bit.
-2. **A comparator and a flip-flop** decide once per clock whether the next bit is 1 or 0. The feedback makes the average of the bits equal to the input divided by 5 V.
-3. **Counters** count the ones in 5000 clocks.
-4. **Latches and drivers** copy the finished count to the display, about ten times per second.
-
-Three jumpers switch the same board between a first-order and a second-order loop, so both can be compared with the same parts.
+**[Open the live demo](https://sd-scope.vercel.app)** to explore real recordings of the board in the browser, or read the [report](report/EE301_SigmaDelta_ADC_Report.pdf).
 
 ## Results
 
 | | Target | Measured |
-|:--|:--|:--|
+|---|---|---|
 | Input range | 0.75 to 4.25 V | **0.70 to 4.90 V** |
-| Error after calibration | ±10 mV | **+4 to +8 mV** from 1 to 4 V, +11 mV at 4.10 V |
-| Noise slope, second order | 40 dB/decade | **37.2 dB/decade** (39.6 in LTspice) |
-| Noise slope, first order | 20 dB/decade | **20.7 dB/decade** (20.5 in LTspice) |
-| Effective bits at OSR 256, second order | 10 | **11.2** with a 30 Hz sine, 10.3 with a constant input |
+| Error, 1 to 4 V | ±10 mV | **+4 to +8 mV** |
+| Effective bits at OSR 256, second order | 10 | **11.2** (30 Hz sine), 10.3 (constant input) |
+| Noise slope, second order | 40 dB/decade | **37.2 dB/decade** (LTspice: 39.6) |
+| Noise slope, first order | 20 dB/decade | **20.7 dB/decade** (LTspice: 20.5) |
 
-![Noise shaping and effective bits, measured on the board and in the loop model](measurements/noise_shaping.png)
+OSR is the oversampling ratio, the number of bits that are averaged for one result. Above 4 V the largest error was +11 mV, at 4.10 V.
 
-<div align="center">
-<table>
-<tr>
-<td><img src="measurements/oscilloscope/scope_1V.jpg" alt="Integrator outputs at 1 V"></td>
-<td><img src="measurements/oscilloscope/scope_2V5.jpg" alt="Integrator outputs at 2.5 V"></td>
-<td><img src="measurements/oscilloscope/scope_4V.jpg" alt="Integrator outputs at 4 V"></td>
-</tr>
-<tr>
-<td align="center">1 V input</td>
-<td align="center">2.5 V input</td>
-<td align="center">4 V input</td>
-</tr>
-</table>
-<sub>Outputs of the first (yellow) and second (green) integrator on the oscilloscope</sub>
-</div>
+![Noise shaping and effective bits, measured on the board and in a loop model](measurements/noise_shaping.png)
 
-## ΣΔ Scope, the analysis program
+Three jumpers switch the board between a first-order and a second-order loop, so both curves come from the same parts.
 
-ΣΔ Scope reads the bitstream from a logic analyzer recording, recovers the clock and shows the noise spectrum, the rebuilt input signal and the effective bits. It also has a simulator of the loop with adjustable part values. It is written in Rust and runs on the desktop and, as WebAssembly, in the browser.
+## How it works
 
-**[Open it in the browser](https://sd-scope.vercel.app)**, with the recordings of our board already loaded.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/block_diagram_dark.svg">
+  <img src="images/block_diagram.svg" alt="Block diagram: input buffer, two integrators, comparator and flip-flop with two feedback paths, then counters, latches and the display" width="100%">
+</picture>
 
-| Spectrum | Rebuilt signal |
-|:--:|:--:|
-| ![Spectrum page with recordings of the board](software/sdscope/docs/spectrum.png) | ![Signal page with the rebuilt 30 Hz sine](software/sdscope/docs/signal.png) |
+1. **Two integrators** add up the difference between the input and the fed-back bit.
+2. **A comparator and a flip-flop** decide once per clock whether the next bit is 1 or 0. The feedback makes the average of the bits equal to the input divided by 5 V.
+3. **Counters** count the ones in 5000 clocks: 2.345 V gives 2345 ones.
+4. **Latches and drivers** copy the finished count to the display, about ten times per second.
 
-## The build
+## Simulation and hardware
 
-| Analog board | Wiring between the boards |
-|:--:|:--:|
-| ![Analog board with modulator, clock and supply](images/analog_board.jpg) | ![Wiring side of the two stacked boards](images/wiring_side.jpg) |
+![Integrator outputs at 1, 2.5 and 4 V: LTspice above, oscilloscope below](images/integrators.png)
+
+*Outputs of the two integrators at 1, 2.5 and 4 V. Top: LTspice. Bottom: oscilloscope, 20 µs and 0.5 V per division.*
+
+The LTspice file contains the whole circuit as one drawing, from the supply to the four digits, so the simulated display can be read like the real one.
+
+<a href="ltspice/EE301_SigmaDelta_as_built.pdf"><img src="images/schematic_analog.png" alt="Analog half of the LTspice schematic" width="100%"></a>
+
+*The analog half. Click it for the complete schematic.*
+
+## SD Scope, the analysis program
+
+<a href="https://sd-scope.vercel.app"><img src="software/sdscope/docs/spectrum.png" alt="SD Scope with two recordings of the board" width="100%"></a>
+
+One wire from the board to a cheap logic analyzer is enough. SD Scope recovers the clock from the recorded bits, then shows the noise spectrum, the rebuilt input signal and the effective bits, next to a simulator with adjustable part values. It is written in Rust and runs on the desktop and, from the same code, [in the browser](https://sd-scope.vercel.app). [More about it](software/sdscope/)
+
+## The boards
+
+| Analog board | Finished converter | Wiring |
+|---|---|---|
+| ![Analog board](images/analog_board.jpg) | ![Both boards stacked, the display shows 2.508](images/finished_board.jpg) | ![Wires between the boards](images/wiring_side.jpg) |
+
+## What is in this repository
+
+| Folder | Content |
+|---|---|
+| [`hardware/`](hardware/) | Schematic and pin-by-pin wiring tables |
+| [`ltspice/`](ltspice/) | The circuit as designed and as built, with part models and results |
+| [`measurements/`](measurements/) | Multimeter readings, oscilloscope photos and the recorded bitstreams |
+| [`software/sdscope/`](software/sdscope/) | Source code of SD Scope |
+| [`report/`](report/) | The project report |
 
 ## Try it yourself
 
-**Simulate the circuit.** Open [`ltspice/EE301_SigmaDelta.asc`](ltspice/EE301_SigmaDelta.asc) in LTspice 26 and press Run. `ORDER`, `VIN` and `R4` are in the `.param` line. One run covers 200 ms and takes a few minutes.
+- **Browser:** open [sd-scope.vercel.app](https://sd-scope.vercel.app). It starts with the recordings of the board.
+- **Desktop:** run `cargo run --release` in `software/sdscope` and drop a file from `measurements/bitstreams/` on the window.
+- **Simulation:** open `ltspice/EE301_SigmaDelta.asc` in LTspice 26 and press Run. `VIN`, `ORDER` and `R4` are in the `.param` line. One run takes about one to ten minutes, depending on the computer.
 
-**Run the analysis program.** With [Rust](https://rustup.rs) installed:
+## Next
 
-```sh
-cd software/sdscope
-cargo run --release
-```
-
-Then drop a file from `measurements/bitstreams/` on the window.
-
-## Repository
-
-| Folder | Content |
-|:--|:--|
-| [`hardware/`](hardware) | Full schematic and pin-by-pin wiring tables |
-| [`ltspice/`](ltspice) | Complete circuit and part models, as designed and as built, with the simulation results |
-| [`measurements/`](measurements) | Multimeter readings, oscilloscope photos and recorded bitstreams |
-| [`software/sdscope/`](software/sdscope) | Source of ΣΔ Scope |
-| [`report/`](report) | Project report (PDF) |
-
-**Next:** a printed circuit board, and live measurement in ΣΔ Scope.
+A printed circuit board, and live measurement in SD Scope.
 
 ## Authors and license
 
-Ata Hakan Çildaş and Süleyman Yiğit Dölek. Term project for EE301 Electronics 1, Özyeğin University, December 2026.
+Ata Hakan Çildaş and Süleyman Yiğit Dölek. Term project for EE301 Electronics 1 at Özyeğin University, December 2026.
 
-[MIT](LICENSE). The IBM Plex fonts in `software/sdscope/assets/` are under the SIL Open Font License, and the report in `report/` is not covered by the MIT license.
+The code and the circuit files are under the [MIT license](LICENSE). The report is not included in it. The IBM Plex fonts in SD Scope have their own [license](software/sdscope/assets/IBM-Plex-OFL.txt).
