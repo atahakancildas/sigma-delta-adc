@@ -1,0 +1,4 @@
+order,vin_nominal_V,int1_U1pin1_V,int2_U1pin7_V,note
+second,1.0,3.0,2.340,multimeter
+second,2.5,2.5,2.5,multimeter
+second,4.0,1.952,2.635,multimeter

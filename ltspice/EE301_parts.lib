@@ -1,0 +1,277 @@
+* EE301 Sigma-Delta ADC - behavioral part models for LTspice
+* Pin order of every subcircuit = physical DIP pin numbers (1..N),
+* so the schematic symbols wire exactly like the pin-by-pin wiring tables.
+*
+* LTspice ships no LM358, LM393, 74HC or CD4000 models. These are
+* simplified behavioral models built from LTspice A-devices / B-sources,
+* with datasheet-typical values at 5 V (HC, CD4000) and 9 V (LM358/393):
+*   LM358 : 0.7 MHz GBW, 0.3 V/us slew, 100 dB gain, out 0..V+-1.5 V
+*   LM393 : open-collector, ~1 us response, no hysteresis
+*   74HC  : 15 ns delay, 50 ohm output, Schmitt 74HC14 VT+ 2.7 V / VT- 1.8 V
+*   CD4518: 250 ns delay, 500 ohm output, real CLK/EN truth table
+*   CD4511: transparent latch (LE low = follow), BCD->7seg, tail-less 6/9
+*   LM555 : LTspice NE555 core + bipolar output high = VCC-1.4 V
+*   L7805 : ideal 5.00 V with 2 V dropout
+* A-device internal logic is 0/1 V; outputs are rebuilt as VDD*logic.
+
+.lib NE555.sub
+
+.model DIDEAL D(Ron=1 Roff=1G Vfwd=0)
+.model SWOC  SW(Ron=30 Roff=1G Vt=0.5 Vh=0)
+.model LEDRED D(Is=1e-20 N=1.8 Rs=8 Cjo=20p)
+
+*---------------------------------------------------------------- LM358
+.subckt LM358 1 2 3 4 5 6 7 8
+XA 3 2 1 8 4 LM358_AMP
+XB 5 6 7 8 4 LM358_AMP
+.ends LM358
+
+.subckt LM358_AMP inp inn out vcc gnd
+* transconductance stage with slew limit (0.3 mA into 1 nF = 0.3 V/us)
+B1 gnd n1 I=limit(4.4m*V(inp,inn),-0.3m,0.3m)
+C1 n1 gnd 1n
+R1 n1 gnd 22.7Meg
+* output swing clamps: 5 mV .. V+ - 1.5 V
+Bhi hi gnd V=V(vcc,gnd)-1.5
+Blo lo gnd V=0.005
+D1 n1 hi DIDEAL
+D2 lo n1 DIDEAL
+E1 o gnd n1 gnd 1
+R2 o out 20
+I1 vcc gnd 350u
+.ends LM358_AMP
+
+*---------------------------------------------------------------- LM393
+.subckt LM393 1 2 3 4 5 6 7 8
+XA 3 2 1 8 4 LM393_CMP
+XB 5 6 7 8 4 LM393_CMP
+.ends LM393
+
+.subckt LM393_CMP inp inn out vcc gnd
+* output transistor ON (pulls low) when IN- > IN+
+B1 c1 gnd V=if(V(inn,inp)>0,1,0)
+R1 c1 c2 1k
+C1 c2 gnd 0.5n
+S1 out gnd c2 gnd SWOC
+I1 vcc gnd 200u
+.ends LM393_CMP
+
+*---------------------------------------------------------------- 74HC74
+* 1 1CLR' 2 1D 3 1CLK 4 1PRE' 5 1Q 6 1Q' 7 GND 8 2Q' 9 2Q 10 2PRE' 11 2CLK 12 2D 13 2CLR' 14 VCC
+.subckt 74HC74 1 2 3 4 5 6 7 8 9 10 11 12 13 14
+Vc dc 7 0
+* active-low PRE/CLR -> active-high internal
+Ac1 1  dc dc dc dc clr1 dc dc BUF ref=2.5
+Ap1 4  dc dc dc dc pre1 dc dc BUF ref=2.5
+Ac2 13 dc dc dc dc clr2 dc dc BUF ref=2.5
+Ap2 10 dc dc dc dc pre2 dc dc BUF ref=2.5
+Ad1 2  dc dc dc dc dc d1 dc BUF ref=2.5
+Ak1 3  dc dc dc dc dc k1 dc BUF ref=2.5
+Ad2 12 dc dc dc dc dc d2 dc BUF ref=2.5
+Ak2 11 dc dc dc dc dc k2 dc BUF ref=2.5
+Af1 d1 dc k1 pre1 clr1 q1b q1 dc DFLOP td=15n
+Af2 d2 dc k2 pre2 clr2 q2b q2 dc DFLOP td=15n
+B5 o5 7 V=V(14,7)*V(q1,dc)
+R5 o5 5 50
+B6 o6 7 V=V(14,7)*V(q1b,dc)
+R6 o6 6 50
+B9 o9 7 V=V(14,7)*V(q2,dc)
+R9 o9 9 50
+B8 o8 7 V=V(14,7)*V(q2b,dc)
+R8 o8 8 50
+.ends 74HC74
+
+*---------------------------------------------------------------- 74HC14
+* 1 1A 2 1Y 3 2A 4 2Y 5 3A 6 3Y 7 GND 8 4Y 9 4A 10 5Y 11 5A 12 6Y 13 6A 14 VCC
+.subckt 74HC14 1 2 3 4 5 6 7 8 9 10 11 12 13 14
+Vc dc 7 0
+A1 1  dc dc dc dc y1 dc dc SCHMITT vt=2.25 vh=0.45 td=12n
+A2 3  dc dc dc dc y2 dc dc SCHMITT vt=2.25 vh=0.45 td=12n
+A3 5  dc dc dc dc y3 dc dc SCHMITT vt=2.25 vh=0.45 td=12n
+A4 9  dc dc dc dc y4 dc dc SCHMITT vt=2.25 vh=0.45 td=12n
+A5 11 dc dc dc dc y5 dc dc SCHMITT vt=2.25 vh=0.45 td=12n
+A6 13 dc dc dc dc y6 dc dc SCHMITT vt=2.25 vh=0.45 td=12n
+B2 o2 7 V=V(14,7)*V(y1,dc)
+R2 o2 2 50
+B4 o4 7 V=V(14,7)*V(y2,dc)
+R4 o4 4 50
+B6 o6 7 V=V(14,7)*V(y3,dc)
+R6 o6 6 50
+B8 o8 7 V=V(14,7)*V(y4,dc)
+R8 o8 8 50
+B10 o10 7 V=V(14,7)*V(y5,dc)
+R10 o10 10 50
+B12 o12 7 V=V(14,7)*V(y6,dc)
+R12 o12 12 50
+.ends 74HC14
+
+*---------------------------------------------------------------- 74HC08
+* 1 1A 2 1B 3 1Y 4 2A 5 2B 6 2Y 7 GND 8 3Y 9 3A 10 3B 11 4Y 12 4A 13 4B 14 VCC
+.subckt 74HC08 1 2 3 4 5 6 7 8 9 10 11 12 13 14
+Vc dc 7 0
+A1 1  2  dc dc dc dc y1 dc AND ref=2.5 td=10n
+A2 4  5  dc dc dc dc y2 dc AND ref=2.5 td=10n
+A3 9  10 dc dc dc dc y3 dc AND ref=2.5 td=10n
+A4 12 13 dc dc dc dc y4 dc AND ref=2.5 td=10n
+B3 o3 7 V=V(14,7)*V(y1,dc)
+R3 o3 3 50
+B6 o6 7 V=V(14,7)*V(y2,dc)
+R6 o6 6 50
+B8 o8 7 V=V(14,7)*V(y3,dc)
+R8 o8 8 50
+B11 o11 7 V=V(14,7)*V(y4,dc)
+R11 o11 11 50
+.ends 74HC08
+
+*---------------------------------------------------------------- CD4518
+* 1 CLKA 2 ENA 3 Q1A 4 Q2A 5 Q3A 6 Q4A 7 RSTA 8 VSS 9 CLKB 10 ENB 11 Q1B 12 Q2B 13 Q3B 14 Q4B 15 RSTB 16 VDD
+.subckt CD4518 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
+XA 1 2 3 4 5 6 7 8 16 CD4518_HALF
+XB 9 10 11 12 13 14 15 8 16 CD4518_HALF
+.ends CD4518
+
+.subckt CD4518_HALF clk en q1p q2p q3p q4p rst vss vdd
+Vc dc vss 0
+Ab1 clk dc dc dc dc dc ck  dc BUF ref=2.5
+Ab2 en  dc dc dc dc enb dc dc BUF ref=2.5
+Ab3 rst dc dc dc dc dc r   dc BUF ref=2.5
+* datasheet: count on CLK rising while EN=1, or on EN falling while CLK=0
+*   -> one internal edge: G = CLK OR (NOT EN), count on rising edge of G
+Ag ck enb dc dc dc dc g dc OR
+* synchronous BCD next-state logic
+Aa2 q1 q4b dc dc dc dc t2 dc AND
+Ax2 q2 t2 dc dc dc dc d2 dc XOR
+Aa3 q1 q2 dc dc dc dc t3 dc AND
+Ax3 q3 t3 dc dc dc dc d3 dc XOR
+Aa4 q4 q1b dc dc dc dc t4a dc AND
+Ab4 q1 q2 q3 dc dc dc t4b dc AND
+Ao4 t4a t4b dc dc dc dc d4 dc OR
+Af1 q1b dc g dc r q1b q1 dc DFLOP td=250n
+Af2 d2  dc g dc r q2b q2 dc DFLOP td=250n
+Af3 d3  dc g dc r q3b q3 dc DFLOP td=250n
+Af4 d4  dc g dc r q4b q4 dc DFLOP td=250n
+B1 o1 vss V=V(vdd,vss)*V(q1,dc)
+R1 o1 q1p 500
+B2 o2 vss V=V(vdd,vss)*V(q2,dc)
+R2 o2 q2p 500
+B3 o3 vss V=V(vdd,vss)*V(q3,dc)
+R3 o3 q3p 500
+B4 o4 vss V=V(vdd,vss)*V(q4,dc)
+R4 o4 q4p 500
+.ends CD4518_HALF
+
+*---------------------------------------------------------------- CD4511
+* 1 B 2 C 3 LT' 4 BL' 5 LE 6 D 7 A 8 VSS 9 e 10 d 11 c 12 b 13 a 14 g 15 f 16 VDD
+.subckt CD4511 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
+Vc dc 8 0
+Ale 5 dc dc dc dc leb dc dc BUF ref=2.5
+Aia 7 dc dc dc dc iab ia dc BUF ref=2.5
+Aib 1 dc dc dc dc ibb ib dc BUF ref=2.5
+Aic 2 dc dc dc dc icb ic dc BUF ref=2.5
+Aid 6 dc dc dc dc idb id dc BUF ref=2.5
+* transparent latch: while LE=0 the async PRE/CLR force Q=D; LE=1 holds
+Apa leb ia  dc dc dc dc pa dc AND
+Aca leb iab dc dc dc dc ca dc AND
+Apb leb ib  dc dc dc dc pb dc AND
+Acb leb ibb dc dc dc dc cb dc AND
+Apc leb ic  dc dc dc dc pc dc AND
+Acc leb icb dc dc dc dc cc dc AND
+Apd leb id  dc dc dc dc pd dc AND
+Acd leb idb dc dc dc dc cd dc AND
+Ala dc dc dc pa ca lab la dc DFLOP td=150n
+Alb dc dc dc pb cb lbb lb dc DFLOP td=150n
+Alc dc dc dc pc cc lcb lc dc DFLOP td=150n
+Ald dc dc dc pd cd ldb ld dc DFLOP td=150n
+* latched digit value (probe as V(xU12:dig) etc.)
+Bdig dig dc V=round(V(la,dc)+2*V(lb,dc)+4*V(lc,dc)+8*V(ld,dc))
+Bon on dc V=if(V(3,8)<2.5,2,if(V(4,8)<2.5,0,1))
+* segment tables, digit 0..9 (CD4511: no tail on 6 and 9), >9 blank
+Bsa sa 8 V=V(16,8)*if(V(on)>1.5,1,V(on)*table(V(dig),0,1,1,0,2,1,3,1,4,0,5,1,6,0,7,1,8,1,9,1,10,0,15,0))
+Bsb sb 8 V=V(16,8)*if(V(on)>1.5,1,V(on)*table(V(dig),0,1,1,1,2,1,3,1,4,1,5,0,6,0,7,1,8,1,9,1,10,0,15,0))
+Bsc sc 8 V=V(16,8)*if(V(on)>1.5,1,V(on)*table(V(dig),0,1,1,1,2,0,3,1,4,1,5,1,6,1,7,1,8,1,9,1,10,0,15,0))
+Bsd sd 8 V=V(16,8)*if(V(on)>1.5,1,V(on)*table(V(dig),0,1,1,0,2,1,3,1,4,0,5,1,6,1,7,0,8,1,9,0,10,0,15,0))
+Bse se 8 V=V(16,8)*if(V(on)>1.5,1,V(on)*table(V(dig),0,1,1,0,2,1,3,0,4,0,5,0,6,1,7,0,8,1,9,0,10,0,15,0))
+Bsf sf 8 V=V(16,8)*if(V(on)>1.5,1,V(on)*table(V(dig),0,1,1,0,2,0,3,0,4,1,5,1,6,1,7,0,8,1,9,1,10,0,15,0))
+Bsg sg 8 V=V(16,8)*if(V(on)>1.5,1,V(on)*table(V(dig),0,0,1,0,2,1,3,1,4,1,5,1,6,1,7,0,8,1,9,1,10,0,15,0))
+R13 sa 13 50
+R12 sb 12 50
+R11 sc 11 50
+R10 sd 10 50
+R9  se 9  50
+R15 sf 15 50
+R14 sg 14 50
+.ends CD4511
+
+*---------------------------------------------------------------- LM555
+* 1 GND 2 TRIG 3 OUT 4 RESET' 5 CV 6 THR 7 DIS 8 VCC
+.subckt LM555 1 2 3 4 5 6 7 8
+X1 1 2 o 4 5 6 7 8 NE555
+B1 ob 1 V=min(V(o,1),V(8,1)-1.4)
+R1 ob 3 10
+.ends LM555
+
+*---------------------------------------------------------------- L7805
+* 1 IN 2 GND 3 OUT
+.subckt L7805 1 2 3
+B1 o 2 V=min(5.0,max(V(1,2)-2.0,0))
+R1 o 3 20m
+I1 1 2 5m
+.ends L7805
+
+*---------------------------------------------------------------- 7-segment display, common cathode
+* 1 a 2 b 3 c 4 d 5 e 6 f 7 g 8 dp 9 COM
+.subckt DISP7CC 1 2 3 4 5 6 7 8 9
+D1 1 9 LEDRED
+D2 2 9 LEDRED
+D3 3 9 LEDRED
+D4 4 9 LEDRED
+D5 5 9 LEDRED
+D6 6 9 LEDRED
+D7 7 9 LEDRED
+D8 8 9 LEDRED
+.ends DISP7CC
+
+*---------------------------------------------------------------- 3-pin jumper header
+* sel=12 -> pins 1-2 shorted, sel=23 -> pins 2-3 shorted
+.subckt JMP3 1 2 3 params: sel=12
+R1 1 2 {if(sel<17,1m,1T)}
+R2 2 3 {if(sel<17,1T,1m)}
+.ends JMP3
+
+*---------------------------------------------------------------- 3296W trimmer
+* 1 end, 2 wiper, 3 end ; pos = wiper position from pin 1 (0..1)
+.subckt POT3 1 2 3 params: R=10k pos=0.5
+R1 1 2 {max(R*pos,1m)}
+R2 2 3 {max(R*(1-pos),1m)}
+.ends POT3
+
+*================================================================
+* Single units of the logic ICs, used by the wired schematic so that each gate
+* sits where it is used. Same equations as in the full packages above.
+*---------------------------------------------------------------- 74HC74, one flip-flop
+.subckt HC74_FF clr d clk pre q qb gnd vcc
+Vc dc gnd 0
+Ac1 clr dc dc dc dc cl dc dc BUF ref=2.5
+Ap1 pre dc dc dc dc pr dc dc BUF ref=2.5
+Ad1 d   dc dc dc dc dc di dc BUF ref=2.5
+Ak1 clk dc dc dc dc dc ck dc BUF ref=2.5
+Af1 di dc ck pr cl qi_b qi dc DFLOP td=15n
+B1 o1 gnd V=V(vcc,gnd)*V(qi,dc)
+R1 o1 q 50
+B2 o2 gnd V=V(vcc,gnd)*V(qi_b,dc)
+R2 o2 qb 50
+.ends HC74_FF
+*---------------------------------------------------------------- 74HC14, one inverter
+.subckt HC14_INV a y gnd vcc
+Vc dc gnd 0
+A1 a dc dc dc dc yi dc dc SCHMITT vt=2.25 vh=0.45 td=12n
+B1 o gnd V=V(vcc,gnd)*V(yi,dc)
+R1 o y 50
+.ends HC14_INV
+*---------------------------------------------------------------- 74HC08, one AND gate
+.subckt HC08_AND a b y gnd vcc
+Vc dc gnd 0
+A1 a b dc dc dc dc yi dc AND ref=2.5 td=10n
+B1 o gnd V=V(vcc,gnd)*V(yi,dc)
+R1 o y 50
+.ends HC08_AND

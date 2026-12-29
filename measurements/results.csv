@@ -1,0 +1,5 @@
+order,kind,source,clock_Hz,seconds,average_V,input_Hz,slope_dB_per_decade,slope_from_Hz,slope_to_Hz,noise_floor_dB,bits_OSR16,bits_OSR32,bits_OSR64,bits_OSR128,bits_OSR256
+2,measured,second_order.sr,51619.7,10.00,2.5110,29.998,37.24,478,5813,-93.0,7.94,10.04,11.30,11.65,11.23
+2,simulated,simulation,53333.5,5.00,2.5000,30.000,39.58,752,5812,-90.3,8.16,10.31,11.39,11.98,12.50
+1,measured,first_order.sr,51410.5,10.00,2.5114,29.998,20.72,298,5811,-85.1,6.68,8.19,9.66,10.97,11.96
+1,simulated,simulation,53333.5,5.00,2.5000,30.000,20.56,337,5812,-86.5,6.68,8.18,9.63,11.00,12.12

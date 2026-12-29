@@ -1,0 +1,35 @@
+# Tests of the analysis program; ready-to-run programs are attached to the run as artifacts.
+name: sdscope
+on:
+  push:
+    paths: ["software/sdscope/**", ".github/workflows/sdscope.yml"]
+  pull_request:
+    paths: ["software/sdscope/**"]
+defaults:
+  run:
+    working-directory: software/sdscope
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --release
+      - run: cargo build --release
+      - if: runner.os == 'macOS'
+        run: |
+          sh packaging/mac-app.sh
+          ditto -c -k --keepParent "dist/SD Scope.app" dist/SD-Scope-mac.zip
+      - if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: SD-Scope-mac
+          path: software/sdscope/dist/SD-Scope-mac.zip
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: SD-Scope-windows
+          path: software/sdscope/target/release/sdscope.exe

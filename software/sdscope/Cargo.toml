@@ -1,0 +1,63 @@
+[package]
+name = "sdscope"
+version = "0.1.0"
+edition = "2024"
+description = "Analyzer and simulator for a hand-built second-order sigma-delta ADC"
+default-run = "sdscope"
+
+[lib]
+name = "sdscope"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sdscope"
+path = "src/app/main.rs"
+
+[[bin]]
+name = "sdscope-cli"
+path = "src/bin/sdscope-cli.rs"
+
+[dependencies]
+rustfft = "6.4.1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+egui_plot = "0.39.0"
+image = { version = "0.25", default-features = false, features = ["png"] }
+rfd = "0.17"
+svg2pdf = "0.13.0"
+resvg = { version = "0.45", default-features = false, features = ["text"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+eframe = { version = "0.38.1", features = ["persistence"] }
+
+# The browser version draws with WebGL.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "persistence"] }
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Blob", "Document", "Element", "HtmlAnchorElement", "HtmlCanvasElement", "Url", "Window"] }
+
+[profile.web]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+
+[profile.dev]
+opt-level = 1
+
+# Fast rebuilds while working on the interface.
+[profile.quick]
+inherits = "release"
+lto = false
+strip = false
+incremental = true
+codegen-units = 16
+
+[build-dependencies]
+winresource = "0.1"
