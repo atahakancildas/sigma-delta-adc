@@ -81,7 +81,7 @@ One wire from the board to a cheap logic analyzer is enough. SD Scope recovers t
 
 - **Browser:** open [sd-scope.vercel.app](https://sd-scope.vercel.app). It starts with the recordings of the board.
 - **Desktop:** run `cargo run --release` in `software/sdscope` and drop a file from `measurements/bitstreams/` on the window.
-- **Simulation:** open `ltspice/EE301_SigmaDelta.asc` in LTspice 26 and press Run. `VIN`, `ORDER` and `R4` are in the `.param` line. One run takes about one to ten minutes, depending on the computer.
+- **Simulation:** open `ltspice/EE301_SigmaDelta.asc` in LTspice 26 and press Run. `VIN`, `ORDER` and `R4` are in the `.param` line. One run takes about one to ten minutes, depending on the computer. For the 30 Hz runs, set the source `VTB2` to `SINE(2.5 1 30)`, use `.tran 0 2.1 0 0.5u` and save only `V(Q)` and `V(CLK)`.
 
 ## Next
 

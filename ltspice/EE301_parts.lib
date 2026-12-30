@@ -6,11 +6,12 @@
 * simplified behavioral models built from LTspice A-devices / B-sources,
 * with datasheet-typical values at 5 V (HC, CD4000) and 9 V (LM358/393):
 *   LM358 : 0.7 MHz GBW, 0.3 V/us slew, 100 dB gain, out 0..V+-1.5 V
-*   LM393 : open-collector, ~1 us response, no hysteresis
+*   LM393 : open-collector, 0.35 us to the 50 % point (1 kohm, 0.5 nF), no hysteresis
 *   74HC  : 15 ns delay, 50 ohm output, Schmitt 74HC14 VT+ 2.7 V / VT- 1.8 V
 *   CD4518: 250 ns delay, 500 ohm output, real CLK/EN truth table
 *   CD4511: transparent latch (LE low = follow), BCD->7seg, tail-less 6/9
-*   LM555 : LTspice NE555 core + bipolar output high = VCC-1.4 V
+*   LM555 : LTspice NE555 core + bipolar output high = VCC-1.4 V. With a 5 V supply
+*           the clock therefore stops at 3.6 V, also with the pull-up R15
 *   L7805 : ideal 5.00 V with 2 V dropout
 * A-device internal logic is 0/1 V; outputs are rebuilt as VDD*logic.
 
